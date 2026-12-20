@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>TRACK1220 ★</title>
+<style>
+@font-face{font-family:Anton;src:url(anton.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 110%,#d5b4fc,transparent 65%),linear-gradient(145deg,#fff 10%,#f6f3f9 65%,#ebe9f6);color:#201a28;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(160deg,#aa98c22b 0 1.4vw,transparent 1.6vw 5.2vw);mask-image:linear-gradient(120deg,black,transparent 48%);filter:blur(6px)}
+main{text-align:center;width:min(440px,90vw);position:relative}
+h1{font:italic clamp(3.6rem,16vw,6rem)/1.2 Anton,Impact,sans-serif;letter-spacing:-.04em;margin:12px 0;padding-right:.14em}
+svg{width:105px;filter:drop-shadow(3px 8px 7px #4e257233);transform:rotate(12deg)}
+small{font:bold 14px monospace;letter-spacing:.23em}
+form{margin-top:38px;display:flex;gap:8px;background:#ffffffd9;padding:7px;border-radius:40px;box-shadow:0 12px 32px #76638324;border:1px solid white}
+input,button{font:inherit;border:0;background:none;min-width:0;border-radius:32px;color:inherit}
+input{padding:0 14px;flex:1}
+button{padding:14px 25px;font-weight:bold;color:white;background:#201a28;cursor:pointer}
+button:disabled{opacity:.55}
+p{min-height:42px;font-size:14px;line-height:1.6;margin:12px auto 0}
+progress{display:block;width:88%;height:6px;margin:14px auto 0;accent-color:#7951aa;visibility:hidden}
+iframe{border:0;position:fixed;inset:0;width:100%;height:100%;background:white}
+</style>
+<main>
+<svg viewBox="-5 -5 110 110" aria-hidden="true"><defs>
+<linearGradient id="chrome" x2=".85" y2="1"><stop stop-color="#504567"/><stop offset=".24" stop-color="#fff"/><stop offset=".44" stop-color="#827c94"/><stop offset=".53" stop-color="#f4f1fd"/><stop offset=".72" stop-color="#282332"/><stop offset="1" stop-color="#ebeaff"/></linearGradient>
+<linearGradient id="side" x2=".1" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#484255"/><stop offset="1" stop-color="#e1d2fa"/></linearGradient></defs>
+<path fill="url(#chrome)" stroke="url(#chrome)" stroke-width="5" stroke-linejoin="round" d="M50 2 64 34 98 37 72 61 80 96 50 77 20 96 28 61 2 37 36 34Z"/>
+<path fill="url(#side)" d="M50 2 50 53 64 34ZM98 37 50 53 72 61ZM80 96 50 53 50 77ZM20 96 50 53 28 61ZM2 37 50 53 36 34Z"/></svg>
+<h1>TRACK1220</h1><small>12.20　/　BIRTHDAY SPECIAL</small>
+<form><input required type=password placeholder="粘贴生日口令" autocomplete="off" aria-label="生日口令" spellcheck="false"><button>PLAY</button></form>
+<progress max="13" value="0"></progress><p role="status">建议使用电脑浏览器打开</p>
+</main>
+<script>
+const form=document.querySelector('form'),msg=document.querySelector('p'),meter=document.querySelector('progress'),button=form.querySelector('button'),field=form.querySelector('input')
+const total=13,parts=[], encrypted=[],prefix='./bd5e131129-'
+async function fetchPart(i){
+ if(encrypted[i])return encrypted[i]
+ for(let t=0;t<3;t++){
+  const controller=new AbortController,timeout=setTimeout(()=>controller.abort(),120000)
+  try{
+   const f=await fetch(prefix+i+'.bin',{signal:controller.signal})
+   if(!f.ok)throw Error()
+   const buf=new Uint8Array(await f.arrayBuffer())
+   if(buf.length!==(i===12?19649522:20971548))throw Error()
+   return encrypted[i]=buf
+  }catch(e){if(t===2)throw Error('网络连接中断，请检查网络后重试。')}
+  finally{clearTimeout(timeout)}
+ }
+}
+form.onsubmit=async e=>{
+ e.preventDefault();if(button.disabled)return
+ let code=field.value.replace(/\s/g,'')
+ if(!/^[0-9a-f]{32}$/i.test(code)){msg.textContent='请粘贴完整的 32 位生日口令。';return}
+ if(!window.crypto?.subtle){msg.textContent='请用 Chrome 或 Safari 在独立窗口打开。';return}
+ button.disabled=field.disabled=true;meter.style.visibility='visible';meter.value=0
+ msg.textContent='正在验证口令…'
+ try{
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['decrypt'])
+ async function unlock(i){
+  const data=await fetchPart(i)
+  let decoded
+  try{decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))}
+  catch{throw Error(i===0?'口令不匹配，请重新粘贴。':'文件校验失败，请刷新重试。')}
+  parts[i]=new Blob([decoded]);encrypted[i]=null
+  meter.value++;msg.textContent='正在准备生日礼物　'+meter.value+' / '+total
+ }
+ await unlock(0)
+ for(let i=1;i<total;i+=3){
+  const batch=await Promise.allSettled([i,i+1,i+2].map(unlock))
+  for(const item of batch)if(item.status==='rejected')throw item.reason
+ }
+ msg.textContent='正在打开…';field.value=''
+ const url=URL.createObjectURL(new Blob(parts,{type:'text/html;charset=utf-8'}))
+ parts.length=0
+ const frame=document.createElement('iframe');frame.title='TRACK1220';frame.allow='camera; microphone; autoplay';frame.src=url
+ frame.onload=()=>{document.querySelector('main').hidden=true;frame.focus()}
+ document.body.append(frame)
+ }catch(err){parts.length=0;msg.textContent=err.message||'请重试';meter.style.visibility='hidden';button.disabled=field.disabled=false;field.focus()}
+}
+</script></html>
